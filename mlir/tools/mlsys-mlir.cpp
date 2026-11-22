@@ -12,7 +12,7 @@
 
 int main(int argc, char** argv) {
   using namespace mlsys;
-  std::string pipeline = "sched-form-groups,sched-fuse-groups,sched-select-granularity";
+  std::string pipeline;  // empty: choose by problem size below
   std::string emitIR;
   std::vector<std::string> pos;
   for (int i = 1; i < argc; ++i) {
@@ -27,6 +27,10 @@ int main(int argc, char** argv) {
   }
   try {
     Problem problem = ReadProblem(pos[0]);
+    if (pipeline.empty())  // small problems afford the dense tile grid + randomized restarts
+      pipeline = problem.ops.size() <= 32
+                     ? "sched-form-groups,sched-fuse-groups{restarts=16 grid-step=32},sched-select-granularity{grid-step=32}"
+                     : "sched-form-groups,sched-fuse-groups,sched-select-granularity";
     mlir::DialectRegistry registry;
     registry.insert<sched::SchedDialect, mlir::func::FuncDialect>();
     mlir::MLIRContext ctx(registry);

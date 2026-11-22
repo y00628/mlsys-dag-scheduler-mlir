@@ -824,6 +824,31 @@ bool RecomputeImpl(const Problem& problem, const Solution& input_solution,
 
 }  // namespace
 
+struct SubgraphEvaluator::Impl {
+    OpGraph graph;
+};
+
+SubgraphEvaluator::SubgraphEvaluator(const Problem& problem)
+    : problem_(problem), impl_(new Impl{BuildOpGraph(problem)}) {}
+
+SubgraphEvaluator::~SubgraphEvaluator() { delete impl_; }
+
+bool SubgraphEvaluator::Evaluate(const Subgraph& subgraph,
+                                 const std::vector<size_t>& retained_inputs,
+                                 SubgraphEvaluation* evaluation) const {
+    return EvaluateSubgraphImpl(problem_, impl_->graph, subgraph, retained_inputs,
+                                evaluation);
+}
+
+bool SubgraphEvaluator::IsLegalGroup(const std::vector<size_t>& op_ids) const {
+    if (op_ids.empty()) return false;
+    const std::vector<size_t> ordered = TopoSortSubset(impl_->graph, op_ids);
+    if (ordered.size() != op_ids.size()) return false;
+    if (!IsConnectedSubgraph(impl_->graph, ordered)) return false;
+    return SharesCommonOutputShape(problem_, ordered) ||
+           IsPreOpFusionChain(problem_, impl_->graph, ordered);
+}
+
 TotalLatency Evaluate(const Problem& problem, const Solution& solution) {
     TotalLatency total_latency = -1.0;
     if (!RecomputeImpl(problem, solution, nullptr, &total_latency)) {

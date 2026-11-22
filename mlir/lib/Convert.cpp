@@ -191,6 +191,7 @@ Solution exportSolution(ModuleOp module) {
     auto gran = g.getGranularity();
     if (!gran) throw std::runtime_error("sched.group without granularity; run sched-select-granularity");
     sg.granularity = {(*gran)[0], (*gran)[1], (*gran)[2]};
+    if (auto tr = g.getTraversal()) sg.traversal_order = std::vector<int64_t>(tr->begin(), tr->end());
     SubgraphEvaluation ev;
     if (EvaluateSubgraph(problem, sg, {}, &ev) && ev.valid) sg.subgraph_latency = ev.latency;
     sol.subgraphs.push_back(std::move(sg));
@@ -232,7 +233,7 @@ void regroup(func::FuncOp func,
           types.push_back(r.getType());
         }
     b.setInsertionPoint(terminator);
-    auto group = GroupOp::create(b, ops.front()->getLoc(), types, DenseI64ArrayAttr());
+    auto group = GroupOp::create(b, ops.front()->getLoc(), types, DenseI64ArrayAttr(), DenseI64ArrayAttr());
     Block* blk = b.createBlock(&group.getBody());
     for (Operation* op : ops) op->moveBefore(blk, blk->end());
     for (size_t i = 0; i < boundary.size(); ++i)

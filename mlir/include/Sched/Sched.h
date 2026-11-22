@@ -27,9 +27,17 @@ Solution exportSolution(mlir::ModuleOp module);
 struct GroupCost {
   Granularity granularity;
   double latency;
+  std::optional<std::vector<int64_t>> traversal;  // tile visiting order; nullopt = row-major
+};
+struct SearchOptions {
+  bool traversal = false;     // also try column-major and snake tile orders
+  int64_t gridStep = 0;       // >0: add every multiple of gridStep as a w/h/k candidate
+  int64_t maxGridSteps = 20000;  // skip candidates needing more tile steps than this (slow, never optimal)
+  int64_t refineStep = 0;     // >0: hill-climb around the best candidate, step halving down to 4
 };
 std::optional<GroupCost> bestGroupCost(const Problem& problem,
-                                       const std::vector<size_t>& op_ids);
+                                       const std::vector<size_t>& op_ids,
+                                       const SearchOptions& opts = {});
 
 // Rebuild the func body so each element of `partition` becomes one sched.group.
 // Partition entries must be in a valid topological order of the group DAG.

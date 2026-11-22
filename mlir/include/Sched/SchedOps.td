@@ -44,7 +44,8 @@ def Sched_YieldOp : Sched_Op<"yield", [Pure, Terminator, HasParent<"GroupOp">]> 
 def Sched_GroupOp : Sched_Op<"group",
     [SingleBlockImplicitTerminator<"YieldOp">, RecursiveMemoryEffects]> {
   let summary = "A fused subgraph executed as one unit";
-  let arguments = (ins OptionalAttr<DenseI64ArrayAttr>:$granularity);
+  let arguments = (ins OptionalAttr<DenseI64ArrayAttr>:$granularity,
+                       OptionalAttr<DenseI64ArrayAttr>:$traversal);
   let results = (outs Variadic<AnyType>:$results);
   let regions = (region SizedRegion<1>:$body);
   let assemblyFormat = "(`->` type($results)^)? $body attr-dict";
