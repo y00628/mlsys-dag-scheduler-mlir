@@ -28,7 +28,9 @@ int main(int argc, char** argv) {
   try {
     Problem problem = ReadProblem(pos[0]);
     if (pipeline.empty())  // small problems afford the dense tile grid + randomized restarts
-      pipeline = problem.ops.size() <= 32
+      pipeline = problem.ops.size() <= 24
+                     ? "sched-form-groups,sched-fuse-groups{restarts=16 grid-step=16 time-budget=120},sched-select-granularity{grid-step=16 traversal=true}"
+                 : problem.ops.size() <= 32
                      ? "sched-form-groups,sched-fuse-groups{restarts=16 grid-step=32},sched-select-granularity{grid-step=32}"
                      : "sched-form-groups,sched-fuse-groups,sched-select-granularity";
     mlir::DialectRegistry registry;
